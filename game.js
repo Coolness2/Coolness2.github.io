@@ -1,10 +1,14 @@
 import defaultRules from "./rules.json" with { type: "json" };
 
-const PIECES = {
-  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
-  C: "♜"
+const PIECE_ASSETS = {
+  K: "king-light.png", Q: "queen-light.png", R: "rook-light.png", B: "bishop-light.png", N: "knight-light.png", P: "pawn-light.png",
+  k: "king-dark.png", q: "queen-dark.png", r: "rook-dark.png", b: "bishop-dark.png", n: "knight-dark.png", p: "pawn-dark.png",
+  C: "rook-dark.png"
 };
+const PIECE_SPRITE_POSITIONS = {
+  p: [0, 32], n: [0, 174], b: [0, 248], r: [0, 456], q: [0, 648], k: [0, 712]
+};
+const PIECE_SHEET = "assets/sprites/Standalone/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Chess_Pieces.png";
 const FILES = "abcdefgh";
 const RULE_NAMES = {
   0: ["Cheat payback", "If you catch a cheat, you may cheat during your turn as payback."],
@@ -66,6 +70,10 @@ let scrapTimer = null;
 let listeners = new Set();
 let animatingTo = null;
 let lastCheat = null;
+let activeDrag = null;
+let suppressNextSquareClick = false;
+let gameStartedAt = Date.now();
+let pieceSprites = {};
 
 const opposite = side => side === "light" ? "dark" : "light";
 const colorOf = piece => {
@@ -470,6 +478,79 @@ function pieceName(piece) {
   return ({ K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn", C: "castle" })[piece.toUpperCase()];
 }
 
+async function loadPieceSprites() {
+  const sheet = new Image();
+  sheet.src = PIECE_SHEET;
+  await sheet.decode();
+
+  for (const [piece, [x, y]] of Object.entries(PIECE_SPRITE_POSITIONS)) {
+    for (const [code, offset] of [[piece.toUpperCase(), 0], [piece, 32]]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 32;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Unable to create the chess sprite canvas.");
+      context.drawImage(sheet, x + offset, y, 32, 32, 0, 0, 32, 32);
+
+      const pixels = context.getImageData(0, 0, 32, 32);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const [red, green, blue] = pixels.data.slice(i, i + 3);
+        if (Math.abs(red - 90) < 8 && Math.abs(green - 150) < 8 && Math.abs(blue - 170) < 8) {
+          pixels.data[i + 3] = 0;
+        } else if (code === code.toLowerCase() && red < 50 && green < 60 && blue < 60) {
+          pixels.data[i] = 37;
+          pixels.data[i + 1] = 48;
+          pixels.data[i + 2] = 38;
+        } else if (code === code.toUpperCase() && red > 230 && green > 230 && blue > 230) {
+          pixels.data[i] = 244;
+          pixels.data[i + 1] = 236;
+          pixels.data[i + 2] = 199;
+        }
+      }
+
+      if (code === code.toLowerCase()) {
+        const outside = new Uint8Array(32 * 32);
+        const queue = [];
+        for (let edge = 0; edge < 32; edge++) {
+          queue.push(edge, 31 * 32 + edge, edge * 32, edge * 32 + 31);
+        }
+        for (let index = 0; index < queue.length; index++) {
+          const pixel = queue[index];
+          if (outside[pixel] || pixels.data[pixel * 4 + 3] !== 0) continue;
+          outside[pixel] = 1;
+          const row = Math.floor(pixel / 32);
+          const column = pixel % 32;
+          if (row > 0) queue.push(pixel - 32);
+          if (row < 31) queue.push(pixel + 32);
+          if (column > 0) queue.push(pixel - 1);
+          if (column < 31) queue.push(pixel + 1);
+        }
+        for (let pixel = 0; pixel < outside.length; pixel++) {
+          const offset = pixel * 4;
+          if (pixels.data[offset + 3] === 0 && !outside[pixel]) {
+            pixels.data[offset] = 37;
+            pixels.data[offset + 1] = 48;
+            pixels.data[offset + 2] = 38;
+            pixels.data[offset + 3] = 255;
+          }
+        }
+      }
+
+      context.putImageData(pixels, 0, 0);
+      pieceSprites[code] = canvas.toDataURL("image/png");
+    }
+  }
+
+  pieceSprites.C = pieceSprites.r;
+  render();
+}
+
+function pieceImage(piece) {
+  return pieceSprites[piece]
+    ? `url("${pieceSprites[piece]}")`
+    : `url("assets/pieces/${PIECE_ASSETS[piece]}")`;
+}
+
 function render() {
   const legalFromSelection = selected ? getLegalMoves(state).filter(move => move.from[0] === selected[0] && move.from[1] === selected[1]) : [];
   elements.board.replaceChildren();
@@ -504,7 +585,7 @@ function render() {
         const glyph = document.createElement("span");
         glyph.className = `piece ${piece === "C" ? "castle-piece" : colorOf(piece) === "light" ? "light-piece" : "dark-piece"}${sleeping ? " asleep" : ""}`;
         if (animatingTo?.[0] === r && animatingTo?.[1] === c) glyph.classList.add("arrive");
-        glyph.textContent = PIECES[piece];
+        glyph.style.backgroundImage = pieceImage(piece);
         square.append(glyph);
       }
       if (gift) {
@@ -514,6 +595,7 @@ function render() {
         square.append(giftMarker);
       }
       square.addEventListener("click", onSquareClick);
+      square.addEventListener("pointerdown", onPiecePointerDown);
       elements.board.append(square);
     }
   }
@@ -527,6 +609,10 @@ function render() {
     : state.winner
       ? (state.endMode === "bad" ? "Bad ending: the troll lost after a revenge cheat." : "The crossing has been decided.")
       : "Select a piece, then choose a highlighted square.";
+  const turnPiece = document.querySelector("#turn-piece");
+  if (turnPiece) turnPiece.style.backgroundImage = pieceImage(state.turn === "light" ? "K" : "k");
+  elements.status.classList.toggle("revenge-active", state.revengeMode);
+  elements.status.textContent = state.revengeMode ? "YOU MAY CHEAT THIS TURN" : (state.result || "YOUR MOVE");
   elements.moveCount.textContent = String(state.history.length);
   elements.scrapCount.textContent = String(state.scraps);
   elements.ascensionCount.textContent = `${state.ascended.light}/8`;
@@ -557,6 +643,10 @@ function renderRulebook() {
 }
 
 function onSquareClick(event) {
+  if (suppressNextSquareClick) {
+    suppressNextSquareClick = false;
+    return;
+  }
   if (state.winner) return;
   const square = event.currentTarget;
   const target = [+square.dataset.row, +square.dataset.col];
@@ -578,6 +668,94 @@ function onSquareClick(event) {
   const targetPiece = state.board[target[0]][target[1]];
   if (targetPiece !== "." && canControlPiece(state, targetPiece, state.turn)) selected = target;
   else selected = null;
+  render();
+}
+
+function onPiecePointerDown(event) {
+  if (state.winner || event.pointerType === "mouse" && event.button !== 0) return;
+  if (rules.agentSide === state.turn && !state.revengeMode) return;
+
+  const square = event.currentTarget;
+  const from = [+square.dataset.row, +square.dataset.col];
+  const piece = state.board[from[0]][from[1]];
+  if (piece === "." || piece === "C" || !canControlPiece(state, piece, state.turn)) return;
+
+  event.preventDefault();
+  activeDrag = {
+    pointerId: event.pointerId,
+    from,
+    square,
+    piece,
+    clone: null,
+    moved: false
+  };
+
+  const pieceElement = square.querySelector(".piece");
+  if (pieceElement) pieceElement.classList.add("drag-source");
+
+  const clone = document.createElement("span");
+  clone.className = "dragging-piece";
+  clone.style.backgroundImage = pieceImage(piece);
+  clone.style.left = `${event.clientX}px`;
+  clone.style.top = `${event.clientY}px`;
+  document.body.append(clone);
+  activeDrag.clone = clone;
+  selected = from;
+
+  window.addEventListener("pointermove", onPiecePointerMove);
+  window.addEventListener("pointerup", onPiecePointerUp, { once: true });
+  window.addEventListener("pointercancel", onPiecePointerCancel, { once: true });
+}
+
+function onPiecePointerMove(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+  activeDrag.moved = true;
+  activeDrag.clone.style.left = `${event.clientX}px`;
+  activeDrag.clone.style.top = `${event.clientY}px`;
+}
+
+function finishDrag() {
+  if (!activeDrag) return null;
+  const drag = activeDrag;
+  activeDrag = null;
+  window.removeEventListener("pointermove", onPiecePointerMove);
+  drag.clone.remove();
+  drag.square.querySelector(".piece")?.classList.remove("drag-source");
+  return drag;
+}
+
+function onPiecePointerCancel(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+  finishDrag();
+  selected = null;
+  render();
+}
+
+function onPiecePointerUp(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+  const drag = finishDrag();
+  if (!drag) return;
+
+  suppressNextSquareClick = drag.moved;
+  if (suppressNextSquareClick) {
+    window.setTimeout(() => {
+      suppressNextSquareClick = false;
+    }, 0);
+  }
+  const targetElement = document.elementFromPoint(event.clientX, event.clientY);
+  const targetSquare = targetElement?.closest(".square");
+  if (targetSquare) {
+    const to = [+targetSquare.dataset.row, +targetSquare.dataset.col];
+    if (to[0] !== drag.from[0] || to[1] !== drag.from[1]) {
+      const result = submitMove({ from: drag.from, to });
+      if (result.ok) {
+        selected = null;
+        return;
+      }
+    }
+  }
+
+  selected = null;
   render();
 }
 
@@ -649,6 +827,7 @@ function startNewGame(config = rules) {
   clearTimeout(agentTimer);
   clearInterval(scrapTimer);
   selected = null;
+  gameStartedAt = Date.now();
   rules = structuredClone(config);
   state = newGame(rules);
   elements.rules.value = JSON.stringify(rules, null, 2);
@@ -716,4 +895,36 @@ if (typeof document !== "undefined") {
   });
 
   startNewGame(rules);
+  loadPieceSprites().catch(error => {
+    elements.statusDetail.textContent = `Chess sprites could not be loaded: ${error.message}`;
+    console.error(error);
+  });
+  const gameScreen = document.querySelector(".game-screen");
+  const updateGameScale = () => {
+    if (!gameScreen) return;
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    gameScreen.style.setProperty("--game-scale", String(scale));
+  };
+  updateGameScale();
+  window.addEventListener("resize", updateGameScale);
+
+  setInterval(() => {
+    const elapsed = Math.max(0, Math.floor((Date.now() - gameStartedAt) / 1000));
+    const hours = String(Math.floor(elapsed / 3600)).padStart(2, "0");
+    const minutes = String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0");
+    const seconds = String(elapsed % 60).padStart(2, "0");
+    const timer = document.querySelector("#timer");
+    if (timer) timer.textContent = `${hours}:${minutes}:${seconds}`;
+  }, 1000);
+  let waterFrame = 1;
+  setInterval(() => {
+    waterFrame = waterFrame % 22 + 1;
+    const backdrop = document.querySelector(".bridge-backdrop");
+    if (backdrop) {
+      backdrop.style.setProperty(
+        "--water-frame",
+        `url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/water/water_${waterFrame}.png")`
+      );
+    }
+  }, 140);
 }

@@ -1,172 +1,349 @@
 :root {
   color-scheme: dark;
-  --ink: #ede7d5;
-  --muted: #a6a697;
-  --night: #111512;
-  --panel: rgba(28, 35, 30, .96);
-  --panel-2: #202720;
-  --line: #4a5145;
-  --gold: #d2ad62;
-  --gold-light: #f2cf84;
-  --blood: #9d5a48;
-  --board-light: #c7b889;
-  --board-dark: #596957;
-  --shadow: 0 22px 70px rgba(5, 8, 6, .72);
-  font-family: Georgia, "Times New Roman", serif;
+  --frame: #111b25;
+  --ivory: #e8e0c2;
+  --ink: #17150f;
 }
 
 * { box-sizing: border-box; }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   margin: 0;
-  min-height: 100vh;
-  color: var(--ink);
-  background:
-    linear-gradient(90deg, rgba(210,173,98,.025) 1px, transparent 1px) 0 0/48px 48px,
-    radial-gradient(circle at 50% -20%, #405044 0, transparent 38%),
-    linear-gradient(145deg, #1b211d 0%, #0d110f 74%);
+  overflow: hidden;
 }
 
-body::before {
-  content: "";
+body {
+  position: relative;
+  color: var(--ivory);
+  background: #536b6a;
+  font-family: Georgia, "Times New Roman", serif;
+  image-rendering: pixelated;
+}
+
+.game-screen {
   position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--game-scale, 1));
+  transform-origin: center;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(123, 148, 132, .20), transparent 58%),
+    #4e6746;
+}
+
+.bridge-backdrop {
+  position: absolute;
   inset: 0;
+  background-color: #506846;
+  background-image: var(--water-frame, url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/water/water_1.png"));
+  background-size: 48px 48px;
+  image-rendering: pixelated;
+}
+
+.bridge-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(28, 49, 39, .52), transparent 20%, transparent 80%, rgba(28, 49, 39, .52)),
+    linear-gradient(180deg, rgba(18, 30, 26, .18), transparent 22%, transparent 80%, rgba(18, 30, 26, .2));
+}
+
+.game-timer {
+  position: absolute;
+  z-index: 5;
+  left: 4.1%;
+  top: 8.3%;
+  min-width: 150px;
+  color: #f1ecd1;
+  font: 700 31px/1 "Courier New", monospace;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 #1b2826;
+}
+
+.turn-piece {
+  position: absolute;
+  z-index: 5;
+  left: 31.1%;
+  top: -10px;
+  width: 38px;
+  height: 38px;
+  background: url("assets/pieces/king-light.png") center/contain no-repeat;
+  filter: drop-shadow(2px 3px 0 #1b2826);
+}
+
+.board-stage {
+  position: absolute;
+  z-index: 3;
+  left: 144px;
+  top: 122px;
+  width: 476px;
+  height: 550px;
+}
+
+.board-frame {
+  position: relative;
+  width: 476px;
+  height: 476px;
+  padding: 16px;
+  border: 16px solid #4b675f;
+  border-radius: 2px;
+  background: #27392e;
+  box-shadow:
+    0 0 0 2px #1a2529,
+    0 12px 0 -7px #26353a,
+    0 18px 22px rgba(12, 25, 24, .45);
+}
+
+.frame-texture {
+  position: absolute;
+  z-index: 0;
+  inset: -16px;
+  background: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/bridge/bridge_floor_2.png") 0 0/32px 32px;
+  filter: hue-rotate(95deg) saturate(.45) brightness(.66);
+}
+
+.board-frame::before,
+.board-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 32px;
+  height: 32px;
+  background: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/bridge/bridge_rocks_left.png") center/contain no-repeat;
+}
+
+.board-frame::before { left: -2px; top: -2px; }
+.board-frame::after { right: -2px; bottom: -2px; transform: scaleX(-1); }
+
+.board {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(8, 51.5px);
+  grid-template-rows: repeat(8, 51.5px);
+  width: 412px;
+  height: 412px;
+  border: 0;
+  box-shadow: 0 0 0 1px #8aa08e;
+  background: #c9d29b;
+}
+
+.square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 51.5px;
+  height: 51.5px;
+  padding: 0;
+  border: 1px solid #6b7658;
+  border-radius: 0;
+  cursor: grab;
+  background: #c9d29b;
+}
+
+.square::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #c9d29b;
+  background-image: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/chessboard/board_tile.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 51.5px 51.5px;
+  background-blend-mode: multiply;
   pointer-events: none;
-  opacity: .14;
-  background-image: repeating-linear-gradient(115deg, transparent 0 5px, #dce2ca 6px 7px, transparent 8px 15px);
-  mask-image: linear-gradient(to bottom, black, transparent 75%);
 }
 
-button, textarea, select { font: inherit; }
-button, select { color: inherit; }
-
-.shell { max-width: 1180px; margin: 0 auto; padding: 26px 28px 44px; }
-.masthead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-.brand { display: flex; align-items: center; gap: 13px; }
-.brand-mark { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #71806d; border-radius: 50%; color: var(--gold-light); background: #263029; box-shadow: inset 0 0 0 4px #1a211c; font-size: 26px; }
-.eyebrow { margin: 0 0 5px; color: var(--gold); font: 700 9px/1.2 "Courier New", monospace; letter-spacing: .16em; text-transform: uppercase; }
-.masthead h1 { margin: 0; font-size: 30px; line-height: 1; letter-spacing: -.02em; }
-.mast-actions { display: flex; align-items: center; gap: 10px; }
-.mode-label { color: var(--muted); font: 700 10px "Courier New", monospace; letter-spacing: .08em; text-transform: uppercase; }
-
-.layout { display: grid; grid-template-columns: minmax(430px, 1fr) 330px; gap: 18px; align-items: start; }
-.game-column { display: grid; gap: 10px; }
-.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mode-button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; text-align: left; background: #1b211d; cursor: pointer; }
-.mode-button.active { border-color: #a68a50; background: linear-gradient(135deg, #302e22, #20261f); box-shadow: inset 0 0 0 1px #d2ad6244; }
-.mode-button strong, .mode-button small { display: block; }
-.mode-button strong { font-size: 13px; }
-.mode-button small { margin-top: 2px; color: var(--muted); font: 10px "Courier New", monospace; }
-.mode-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #596455; border-radius: 50%; color: var(--gold-light); font-size: 20px; }
-
-.game-panel, .card { border: 1px solid #59625280; border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); }
-.game-panel { padding: 18px 20px 14px; }
-.game-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.game-heading h2 { font-size: 21px; }
-.turn-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: 700 10px "Courier New", monospace; text-transform: uppercase; }
-.turn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px #d2ad62aa; }
-.turn-dot.dark { background: #b0b8a5; box-shadow: 0 0 10px #b0b8a577; }
-.status-detail { min-height: 18px; margin: 7px 0 9px; color: var(--muted); font-size: 12px; }
-
-.board-wrap { max-width: 620px; margin: 0 auto; padding: 8px; border: 1px solid #7d8067; border-radius: 4px; background: #30372f; box-shadow: 0 12px 34px #080a0888, inset 0 0 0 3px #1b211c; }
-.board { display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border: 1px solid #282e28; aspect-ratio: 1; }
-.square { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; cursor: pointer; }
-.square.light { background: var(--board-light); }
-.square.dark { background: var(--board-dark); }
-.square.light.gift { background: linear-gradient(135deg, var(--board-light), #d7b84a); }
-.square.dark.gift { background: linear-gradient(135deg, var(--board-dark), #b08d31); }
-.square:focus-visible { z-index: 3; outline: 3px solid var(--gold-light); outline-offset: -4px; }
-.square.selected { z-index: 2; box-shadow: inset 0 0 0 4px var(--gold-light); }
-.square.last-move { box-shadow: inset 0 0 0 999px rgba(240, 199, 112, .28); }
-.square.selected.last-move { box-shadow: inset 0 0 0 4px var(--gold-light), inset 0 0 0 999px rgba(240,199,112,.28); }
-.square.legal::after { content: ""; position: absolute; z-index: 3; width: 22%; aspect-ratio: 1; border-radius: 50%; background: rgba(31,40,31,.62); box-shadow: 0 0 0 2px rgba(239,211,147,.18); }
-.square.legal.capture::after { width: 84%; background: transparent; border: 4px solid rgba(244,204,127,.8); }
-.square.slippery { background-image: repeating-linear-gradient(135deg, rgba(232,236,221,.12) 0 5px, transparent 5px 10px); }
-.square.sleeping { background-image: radial-gradient(circle, rgba(94,120,156,.65), transparent 68%); }
-.piece { position: relative; z-index: 2; display: block; font-family: "DejaVu Serif", Georgia, serif; font-size: clamp(28px, 5.8vw, 57px); line-height: 1; transition: transform 150ms ease, filter 150ms ease; user-select: none; }
-.piece.light-piece { color: #fff5d5; text-shadow: 0 2px 0 #776744, 0 5px 7px rgba(12,18,13,.7); }
-.piece.dark-piece { color: #293027; text-shadow: 0 1px 0 #b6b99f, 0 5px 7px rgba(12,18,13,.7); }
-.piece.castle-piece { color: #8a6a3c; text-shadow: 0 2px 0 #2d2418, 0 5px 7px rgba(12,18,13,.7); }
-.piece.asleep { filter: saturate(.35); animation: sleep 2s ease-in-out infinite alternate; }
-.square:hover .piece { transform: translateY(-3px); }
-.piece.arrive { animation: arrive 220ms cubic-bezier(.14,.82,.28,1.28); }
-.gift-marker { position: absolute; z-index: 1; right: 8%; bottom: 8%; width: 20%; aspect-ratio: 1; border: 2px solid #6d4f20; background: #eccd63; transform: rotate(45deg); box-shadow: 0 0 8px #f7d77a88; }
-@keyframes arrive { from { opacity:.25; transform: translateY(-10px) scale(.76) rotate(-5deg); } to { opacity:1; transform: translateY(0) scale(1) rotate(0); } }
-@keyframes sleep { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(2px); } }
-
-.board-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 11px; }
-.accusation { display: grid; grid-template-columns: auto 150px auto; align-items: center; gap: 7px; }
-.accusation label { color: var(--muted); font: 700 9px "Courier New", monospace; text-transform: uppercase; }
-.accusation select { height: 34px; min-width: 0; border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; background: #171d18; font-size: 10px; }
-.resource-strip { display: flex; border: 1px solid var(--line); border-radius: 6px; }
-.resource-strip span { display: grid; min-width: 64px; padding: 5px 8px; border-right: 1px solid var(--line); text-align: center; }
-.resource-strip span:last-child { border-right: 0; }
-.resource-strip small { color: var(--muted); font: 700 8px "Courier New", monospace; text-transform: uppercase; }
-.resource-strip strong { margin-top: 2px; color: var(--gold-light); font-size: 13px; }
-
-.sidebar { display: grid; gap: 10px; }
-.card { padding: 14px; box-shadow: 0 10px 28px #080b0855; }
-.card-title-row { display: flex; align-items: center; justify-content: space-between; }
-.card h2 { margin: 0; font-size: 17px; }
-.move-seal { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #9d8050; border-radius: 50%; color: var(--gold-light); background: #302e22; font-size: 14px; }
-.history { display: grid; gap: 5px; min-height: 42px; max-height: 140px; overflow: auto; margin: 10px 0 0; padding: 0; list-style: none; }
-.history li { display: flex; gap: 10px; padding: 6px 7px; border-left: 2px solid #66725f; background: #242c25; color: #d5d6c9; font-size: 11px; animation: fade-in 180ms ease both; }
-.history li span:first-child { min-width: 18px; color: var(--gold); font: 700 10px "Courier New", monospace; }
-.rule-count { color: var(--gold-light); font: 700 10px "Courier New", monospace; }
-.rulebook-pages { max-height: 240px; overflow: auto; margin-top: 9px; border: 1px solid #424940; background: #171d18; }
-.rule-list { margin: 0; padding: 0; list-style: none; }
-.rule { display: grid; grid-template-columns: 34px 1fr; gap: 7px; min-height: 48px; padding: 8px; border-bottom: 1px solid #343a33; opacity: .42; }
-.rule.discovered { opacity: 1; background: linear-gradient(90deg, rgba(210,173,98,.08), transparent); }
-.rule-number { display: grid; place-items: center; height: 30px; border: 1px solid #66705e; color: #9da591; font: 700 9px "Courier New", monospace; }
-.rule strong { display: block; font-size: 11px; }
-.rule p { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.35; }
-.settings summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
-.settings summary::-webkit-details-marker { display: none; }
-.settings summary strong { display: block; font-size: 17px; }
-.disclosure { color: var(--muted); font: 700 9px "Courier New", monospace; text-transform: uppercase; }
-.settings-help, .agent-card p:not(.eyebrow) { color: var(--muted); font-size: 11px; line-height: 1.5; }
-textarea { width: 100%; min-height: 126px; resize: vertical; padding: 9px; border: 1px solid var(--line); border-radius: 5px; color: #dce1d1; background: #101512; font: 10px/1.5 "Courier New", monospace; }
-textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.button { border: 1px solid #697561; border-radius: 5px; padding: 8px 11px; cursor: pointer; font: 700 10px "Courier New", monospace; text-transform: uppercase; transition: background 130ms ease, transform 130ms ease; }
-.button:hover { transform: translateY(-1px); }
-.button:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
-.button-primary { width: 100%; margin-top: 8px; border-color: var(--gold); color: #1d211b; background: var(--gold); }
-.button-primary:hover { background: var(--gold-light); }
-.button-quiet { color: #d8dccf; background: #252d27; }
-.accuse-button { height: 34px; border-color: #a07058; color: #f1d2b9; background: #593a30; }
-.error { min-height: 0; margin: 7px 0 0; color: #e5a183; font-size: 10px; }
-.agent-card code { color: var(--gold-light); font: 10px "Courier New", monospace; }
-.copy-status { display: block; min-height: 13px; margin-top: 6px; color: var(--muted); font-size: 9px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-
-@keyframes fade-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
-
-@media (max-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .rulebook-card { grid-row: span 2; }
+.square.dark {
+  background: #304936;
 }
-@media (max-width: 560px) {
-  .shell { padding: 16px 8px 28px; }
-  .masthead { align-items: flex-start; }
-  .brand-mark { width: 38px; height: 38px; }
-  .masthead h1 { font-size: 22px; }
-  .mode-label { display: none; }
-  .mode-button { padding: 7px; }
-  .mode-icon { display: none; }
-  .layout { gap: 10px; }
-  .game-panel { padding: 12px 8px 9px; }
-  .game-heading h2 { font-size: 17px; }
-  .status-detail { font-size: 10px; }
-  .board-wrap { padding: 4px; }
-  .piece { font-size: clamp(24px, 10vw, 46px); }
-  .board-toolbar { align-items: stretch; flex-direction: column; }
-  .accusation { grid-template-columns: 1fr 1fr auto; }
-  .accusation label { grid-column: 1 / -1; }
-  .resource-strip { align-self: stretch; }
-  .resource-strip span { flex: 1; }
-  .sidebar { grid-template-columns: 1fr; }
+
+.square.dark::before {
+  background-color: #405b43;
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+
+.square.selected {
+  z-index: 4;
+  box-shadow: inset 0 0 0 3px #f4d96c;
+}
+
+.square.legal::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(238, 217, 128, .95);
+  box-shadow: 0 0 0 2px rgba(43, 61, 51, .55);
+}
+
+.square.legal.capture::after {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(238, 217, 128, .9);
+  background: transparent;
+  box-shadow: none;
+}
+
+.square.last-move { box-shadow: inset 0 0 0 999px rgba(234, 205, 112, .18); }
+.square.slippery { background-image: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/chessboard/slippery_tile_v2.png"); }
+
+.piece {
+  position: relative;
+  z-index: 5;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 42px 42px;
+  filter: drop-shadow(1px 2px 0 rgba(16, 24, 21, .6));
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  transition: transform 100ms ease;
+}
+
+.piece.drag-source { opacity: .28; }
+.piece.arrive { animation: arrive 180ms ease-out; }
+.piece.asleep { filter: saturate(.45) opacity(.7); }
+.piece.light-piece { filter: sepia(.28) saturate(.72) brightness(1.05) drop-shadow(1px 2px 0 rgba(16, 24, 21, .65)); }
+.piece.dark-piece, .piece.castle-piece { filter: sepia(.34) saturate(.5) brightness(.52) hue-rotate(12deg) drop-shadow(1px 2px 0 rgba(16, 24, 21, .72)); }
+
+@keyframes arrive {
+  from { transform: scale(.72); }
+  to { transform: scale(1); }
+}
+
+.dragging-piece {
+  position: fixed;
+  z-index: 9999;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 42px 42px;
+  pointer-events: none;
+  filter: drop-shadow(3px 5px 2px rgba(10, 18, 16, .55));
+  image-rendering: pixelated;
+}
+
+.game-status {
+  position: absolute;
+  left: 220px;
+  top: 494px;
+  width: 520px;
+  height: 34px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  color: #f1dfb2;
+  font: 700 22px/1 "Courier New", monospace;
+  letter-spacing: 2px;
+  text-align: center;
+  text-shadow: 3px 3px 0 #18201f;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.game-status.revenge-active {
+  opacity: 1;
+}
+
+.rulebook {
+  position: absolute;
+  z-index: 4;
+  left: 624px;
+  top: 56px;
+  width: 540px;
+  height: 560px;
+  transform: rotate(.3deg);
+  filter: drop-shadow(7px 12px 10px rgba(18, 28, 24, .45));
+}
+
+.rulebook::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 28%, rgba(125, 99, 50, .09), transparent 48%),
+    linear-gradient(105deg, #f1e9c9, #e8dfb8 50%, #eee5c3);
+  -webkit-mask: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Book/book_backdrop.png") center/100% 100% no-repeat;
+  mask: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Book/book_backdrop.png") center/100% 100% no-repeat;
+}
+
+.book-page {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 540px;
+  height: 540px;
+  background-size: 540px 540px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter: brightness(0) opacity(.84);
+}
+
+.left-page {
+  left: 0;
+  background-image: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Rules - English/page2.png");
+}
+
+.right-page {
+  left: 0;
+  background-image: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Rules - English/page3.png");
+}
+
+.book-divider {
+  position: absolute;
+  z-index: 5;
+  left: 269px;
+  top: 10px;
+  width: 4px;
+  height: 436px;
+  background: url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Book/book_divider.png") center/4px 436px no-repeat;
+  opacity: .6;
+}
+
+.bottom-controls {
+  position: absolute;
+  z-index: 8;
+  left: 300px;
+  bottom: 40px;
+  width: 435px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+  color: #f0ead2;
+  font: 700 22px/1 "Courier New", monospace;
+  text-shadow: 2px 2px 0 #1b2826;
+}
+
+.bottom-controls::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -545px 0 -300px;
+  border-top: 5px solid #25312c;
+  background: #172321;
+}
+
+.key-hint b { color: #efe1ae; }
+.hidden-ui, .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
 }

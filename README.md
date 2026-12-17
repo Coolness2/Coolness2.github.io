@@ -2,7 +2,7 @@
 
 A static, browser-playable Troll Chess variant based on the supplied 11th Edition rule book and achievement guide. This release adds a redesigned bridge table, local multiplayer, a Troll opponent that can cheat, revenge moves, slip-and-help mechanics, gifts, castles, valorite scraps, an evolving rulebook, and a public agent API.
 
-This project is an independent implementation. It does not include source-game assets or the original game's code.
+This project is an independent implementation using the supplied game sprites and visual references. It does not include the original game's code. The provided reference images and GIF are kept in `assets/references/`.
 
 ## Run
 

@@ -9,112 +9,41 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <main class="shell">
-      <header class="masthead">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">♜</span>
-          <div>
-            <p class="eyebrow">Advanced Troll Chess</p>
-            <h1>King of the Bridge</h1>
-          </div>
+    <main class="game-screen" aria-label="King of the Bridge game">
+      <div class="bridge-backdrop" aria-hidden="true"></div>
+      <div id="timer" class="game-timer">00:00:00</div>
+      <div id="turn-piece" class="turn-piece" aria-hidden="true"></div>
+
+      <section class="board-stage" aria-label="Game board">
+        <div class="board-frame">
+          <div class="frame-texture" aria-hidden="true"></div>
+          <div id="board" class="board" role="grid" aria-label="Troll Chess board"></div>
         </div>
-        <div class="mast-actions">
-          <span id="mode-label" class="mode-label">Human vs Troll</span>
-          <button id="new-game" class="button button-quiet" type="button">New match</button>
-        </div>
-      </header>
-
-      <section class="layout" aria-label="Game">
-        <div class="game-column">
-          <div class="mode-switch" aria-label="Game mode">
-            <button id="mode-troll" class="mode-button active" type="button">
-              <span class="mode-icon">♞</span>
-              <span><strong>Play the Troll</strong><small>Human vs agent</small></span>
-            </button>
-            <button id="mode-human" class="mode-button" type="button">
-              <span class="mode-icon">♟</span>
-              <span><strong>Local multiplayer</strong><small>Pass the board</small></span>
-            </button>
-          </div>
-
-          <section class="game-panel">
-            <div class="game-heading">
-              <div>
-                <p class="eyebrow">The bridge</p>
-                <h2 id="status" aria-live="polite">Your move</h2>
-              </div>
-              <div class="turn-chip">
-                <span id="turn-dot" class="turn-dot light"></span>
-                <span id="turn-label">Human to move</span>
-              </div>
-            </div>
-            <p id="status-detail" class="status-detail">Select a piece, then choose a highlighted square.</p>
-            <div class="board-wrap">
-              <div id="board" class="board" role="grid" aria-label="Troll Chess board"></div>
-            </div>
-            <div class="board-toolbar">
-              <div class="accusation">
-                <label for="accuse-rule">Accuse the Troll of Rule</label>
-                <select id="accuse-rule">
-                  <option value="4">4 — Pawn direction</option>
-                  <option value="9">9 — Piece jumping</option>
-                  <option value="14">14 — Rook movement</option>
-                  <option value="21">21 — Queen capture flip</option>
-                  <option value="23">23 — Rook buffet</option>
-                  <option value="27">27 — Slippery tile</option>
-                  <option value="29">29 — Queen and King</option>
-                </select>
-                <button id="accuse-troll" class="button accuse-button" type="button">Accuse</button>
-              </div>
-              <div class="resource-strip">
-                <span><small>Scraps</small><strong id="scrap-count">0</strong></span>
-                <span><small>Ascended</small><strong id="ascension-count">0/8</strong></span>
-                <span><small>Moves</small><strong id="move-count">0</strong></span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <aside class="sidebar">
-          <section class="card history-card">
-            <div class="card-title-row">
-              <div><p class="eyebrow">The crossing</p><h2>Move history</h2></div>
-              <span class="move-seal">T</span>
-            </div>
-            <ol id="history" class="history" aria-live="polite"></ol>
-          </section>
-
-          <section class="card rulebook-card">
-            <div class="card-title-row">
-              <div><p class="eyebrow">Unofficial pages</p><h2>Rulebook</h2></div>
-              <span id="rule-count" class="rule-count">0 / 0</span>
-            </div>
-            <div class="rulebook-pages">
-              <ul id="rule-list" class="rule-list"></ul>
-            </div>
-          </section>
-
-          <details class="card settings">
-            <summary>
-              <span><span class="eyebrow">Make it yours</span><strong>Rule pack</strong></span>
-              <span class="disclosure">Edit JSON</span>
-            </summary>
-            <p class="settings-help">Tune Troll behavior and start a fresh match.</p>
-            <label class="sr-only" for="rules">Rules JSON</label>
-            <textarea id="rules" spellcheck="false" aria-label="Editable rules JSON"></textarea>
-            <button id="apply-rules" class="button button-primary" type="button">Apply rules</button>
-            <p id="rules-error" class="error" role="alert"></p>
-          </details>
-
-          <section class="card agent-card">
-            <p class="eyebrow">For agents</p>
-            <h2>Public game API</h2>
-            <p><code>window.bridgeGame</code> exposes state, legal moves, accusations, and subscriptions.</p>
-            <button id="copy-agent-api" class="button button-quiet" type="button">Copy API example</button>
-            <span id="copy-status" class="copy-status" aria-live="polite"></span>
-          </section>
-        </aside>
+        <h2 id="status" class="game-status" aria-live="polite">YOUR MOVE</h2>
+        <p id="status-detail" class="sr-only">Select a piece, then choose a highlighted square.</p>
       </section>
+
+      <section class="rulebook" aria-label="Open rulebook">
+        <div id="left-page" class="book-page left-page"></div>
+        <div id="right-page" class="book-page right-page"></div>
+        <div class="book-divider" aria-hidden="true"></div>
+      </section>
+
+      <div class="bottom-controls">
+        <span class="key-hint"><b>[ Y ]</b> RETRY</span>
+        <span class="key-hint"><b>[ N ]</b> ESCAPE</span>
+      </div>
+
+      <div class="hidden-ui" aria-hidden="true">
+        <span id="turn-label"></span><span id="turn-dot"></span>
+        <span id="scrap-count">0</span><span id="ascension-count">0/8</span><span id="move-count">0</span>
+        <span id="rule-count"></span><ol id="history"></ol><ul id="rule-list"></ul>
+        <span id="mode-label"></span><button id="new-game" type="button">New match</button>
+        <button id="mode-troll" type="button"></button><button id="mode-human" type="button"></button>
+        <select id="accuse-rule"><option value="4">4</option></select><button id="accuse-troll" type="button">Accuse</button>
+        <textarea id="rules"></textarea><button id="apply-rules" type="button">Apply</button><span id="rules-error"></span>
+        <button id="copy-agent-api" type="button"></button><span id="copy-status"></span>
+      </div>
     </main>
     <script type="module" src="game.js"></script>
   </body>
