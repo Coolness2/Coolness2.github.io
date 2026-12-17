@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17251f">
+    <title>Bridgekeeper — a mod-friendly board game</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">A small game of nerve and navigation</p>
+          <h1>Bridgekeeper</h1>
+        </div>
+        <button id="new-game" class="button button-quiet" type="button">New crossing</button>
+      </header>
+
+      <section class="layout" aria-label="Game">
+        <div class="game-panel">
+          <div class="game-heading">
+            <div>
+              <p class="eyebrow">The old stone bridge</p>
+              <h2 id="status" aria-live="polite">Your move</h2>
+            </div>
+            <div class="turn-chip"><span id="turn-dot"></span><span id="turn-label">Light to move</span></div>
+          </div>
+          <div class="board-wrap">
+            <div id="board" class="board" role="grid" aria-label="Game board"></div>
+          </div>
+          <p class="board-note">Capture the opposing king to claim the crossing. Select a piece, then a highlighted square.</p>
+        </div>
+
+        <aside class="sidebar">
+          <section class="card">
+            <div class="card-title-row">
+              <div>
+                <p class="eyebrow">The crossing</p>
+                <h2>Move history</h2>
+              </div>
+              <span id="move-count" class="counter">0</span>
+            </div>
+            <ol id="history" class="history" aria-live="polite"></ol>
+          </section>
+
+          <details class="card settings">
+            <summary>
+              <span>
+                <span class="eyebrow">Make it yours</span>
+                <strong>Rule pack</strong>
+              </span>
+              <span class="disclosure">Edit JSON</span>
+            </summary>
+            <p class="settings-help">Change the agent seat, move tempo, pawn opening, or promotion piece. Apply starts a fresh game.</p>
+            <label class="sr-only" for="rules">Rules JSON</label>
+            <textarea id="rules" spellcheck="false" aria-label="Editable rules JSON"></textarea>
+            <button id="apply-rules" class="button button-primary" type="button">Apply rules</button>
+            <p id="rules-error" class="error" role="alert"></p>
+          </details>
+
+          <section class="card agent-card">
+            <p class="eyebrow">For agents</p>
+            <h2>Connect a player</h2>
+            <p>Use <code>window.bridgeGame</code> in the browser console or an adapter to inspect state and submit legal moves.</p>
+            <button id="copy-agent-api" class="button button-quiet" type="button">Copy API example</button>
+            <span id="copy-status" class="copy-status" aria-live="polite"></span>
+          </section>
+          <p class="fine-print">An original, configurable chess-like starter. It does not reproduce the source game's art or animations.</p>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
