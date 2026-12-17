@@ -2,5 +2,6 @@
   "agentSide": "dark",
   "agentDelayMs": 650,
   "allowPawnDoubleStep": true,
-  "promotionPiece": "q"
+  "promotionPiece": "q",
+  "cheatFrequency": 0.18
 }

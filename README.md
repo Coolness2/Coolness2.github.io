@@ -1,18 +1,30 @@
-# Bridgekeeper
+# King of the Bridge — Alpha
 
-A self-contained, browser-playable chess-like bridge duel built to be easy to modify and control from a human UI or an agent. It is an original starter, not a reproduction of *King of the Bridge*: exact source-game rules and animations could not be verified, and its visual design and animations are original.
+A static, browser-playable Troll Chess variant based on the supplied 11th Edition rule book and achievement guide. This release adds a redesigned bridge table, local multiplayer, a Troll opponent that can cheat, revenge moves, slip-and-help mechanics, gifts, castles, valorite scraps, an evolving rulebook, and a public agent API.
+
+This project is an independent implementation. It does not include source-game assets or the original game's code.
 
 ## Run
 
-From this directory, run `python3 -m http.server 8000`, then open `http://localhost:8000`. No build step or package install is needed. The built-in opponent is a lightweight legal-move agent; set `agentSide` to `"none"` for two humans or choose `"light"` / `"dark"` to assign the agent.
+From this directory, run `python3 -m http.server 8000`, then open `http://localhost:8000`. No build step or package install is needed.
 
-## Starter rules
+Choose **Play the Troll** for a human-versus-agent match or **Local multiplayer** for hot-seat play.
 
-- Light and dark alternate moving one piece.
-- Pieces use familiar chess movement; sliding pieces cannot jump.
-- Pawns can advance one square, optionally two from their starting rank, and capture diagonally.
-- A pawn reaching the far rank promotes to the configured piece.
-- Capturing the opposing king wins. Check, checkmate, castling, and en passant are intentionally outside this first variant.
+## Alpha rules
+
+- Pawns move one square in the four cardinal directions.
+- Knights jump; Kings move one adjacent square.
+- Bishops move diagonally and may leave the board.
+- Rooks move orthogonally and can eat friendly pieces.
+- Queens move like a rook and bishop combined.
+- The human may control the Troll's queen.
+- A Queen cannot normally capture the opposing King.
+- Capturing with the Queen mirrors the board horizontally.
+- Bishops leave gifts of knowledge on their starting squares.
+- Hidden slippery tiles make pieces sleep until selected and helped.
+- Adjacent Rooks form Castles, which generate valorite scraps.
+- Pawns reaching the far rank ascend and leave the board.
+- The Troll occasionally cheats. Successful accusations unlock revenge play; false accusations lose the game.
 
 The rule pack is in `rules.json` and editable in-game:
 
@@ -21,11 +33,10 @@ The rule pack is in `rules.json` and editable in-game:
   "agentSide": "dark",
   "agentDelayMs": 650,
   "allowPawnDoubleStep": true,
-  "promotionPiece": "q"
+  "promotionPiece": "q",
+  "cheatFrequency": 0.18
 }
 ```
-
-`game.js` separates rule validation, move legality, move application, and agent choice so behavior can be extended without changing the board UI. The board and piece glyphs are generic, and the arrival/selection effects are CSS-driven.
 
 ## Agent API
 
@@ -34,12 +45,14 @@ The game exposes a small API in the page:
 ```js
 const game = window.bridgeGame;
 const state = game.getState();
-const moves = game.getLegalMoves(); // { from: [row, col], to: [row, col] }[]
+const moves = game.getLegalMoves();
 const result = game.submitMove({ from: [6, 4], to: [4, 4] });
+const accusation = game.accuseTroll(4);
+const wakeResult = game.helpPiece([4, 4]);
 const unsubscribe = game.subscribe(nextState => console.log(nextState));
 ```
 
-Rows are `0..7` from dark's back rank to light's, columns are `0..7` from file `a` to `h`. `submitMove` returns `{ ok: true, state }` or `{ ok: false, error }`; illegal actions do not mutate the game. `getState()` returns a copy, not the live mutable state.
+Rows are `0..7` from dark's back rank to light's; columns are `0..7` from file `a` to `h`.
 
 ## Tests
 

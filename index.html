@@ -3,56 +3,103 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17251f">
-    <title>Bridgekeeper — a mod-friendly board game</title>
+    <meta name="theme-color" content="#171c19">
+    <title>King of the Bridge — Troll Chess</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <main class="shell">
       <header class="masthead">
-        <div>
-          <p class="eyebrow">A small game of nerve and navigation</p>
-          <h1>Bridgekeeper</h1>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">♜</span>
+          <div>
+            <p class="eyebrow">Advanced Troll Chess</p>
+            <h1>King of the Bridge</h1>
+          </div>
         </div>
-        <button id="new-game" class="button button-quiet" type="button">New crossing</button>
+        <div class="mast-actions">
+          <span id="mode-label" class="mode-label">Human vs Troll</span>
+          <button id="new-game" class="button button-quiet" type="button">New match</button>
+        </div>
       </header>
 
       <section class="layout" aria-label="Game">
-        <div class="game-panel">
-          <div class="game-heading">
-            <div>
-              <p class="eyebrow">The old stone bridge</p>
-              <h2 id="status" aria-live="polite">Your move</h2>
+        <div class="game-column">
+          <div class="mode-switch" aria-label="Game mode">
+            <button id="mode-troll" class="mode-button active" type="button">
+              <span class="mode-icon">♞</span>
+              <span><strong>Play the Troll</strong><small>Human vs agent</small></span>
+            </button>
+            <button id="mode-human" class="mode-button" type="button">
+              <span class="mode-icon">♟</span>
+              <span><strong>Local multiplayer</strong><small>Pass the board</small></span>
+            </button>
+          </div>
+
+          <section class="game-panel">
+            <div class="game-heading">
+              <div>
+                <p class="eyebrow">The bridge</p>
+                <h2 id="status" aria-live="polite">Your move</h2>
+              </div>
+              <div class="turn-chip">
+                <span id="turn-dot" class="turn-dot light"></span>
+                <span id="turn-label">Human to move</span>
+              </div>
             </div>
-            <div class="turn-chip"><span id="turn-dot"></span><span id="turn-label">Light to move</span></div>
-          </div>
-          <div class="board-wrap">
-            <div id="board" class="board" role="grid" aria-label="Game board"></div>
-          </div>
-          <p class="board-note">Capture the opposing king to claim the crossing. Select a piece, then a highlighted square.</p>
+            <p id="status-detail" class="status-detail">Select a piece, then choose a highlighted square.</p>
+            <div class="board-wrap">
+              <div id="board" class="board" role="grid" aria-label="Troll Chess board"></div>
+            </div>
+            <div class="board-toolbar">
+              <div class="accusation">
+                <label for="accuse-rule">Accuse the Troll of Rule</label>
+                <select id="accuse-rule">
+                  <option value="4">4 — Pawn direction</option>
+                  <option value="9">9 — Piece jumping</option>
+                  <option value="14">14 — Rook movement</option>
+                  <option value="21">21 — Queen capture flip</option>
+                  <option value="23">23 — Rook buffet</option>
+                  <option value="27">27 — Slippery tile</option>
+                  <option value="29">29 — Queen and King</option>
+                </select>
+                <button id="accuse-troll" class="button accuse-button" type="button">Accuse</button>
+              </div>
+              <div class="resource-strip">
+                <span><small>Scraps</small><strong id="scrap-count">0</strong></span>
+                <span><small>Ascended</small><strong id="ascension-count">0/8</strong></span>
+                <span><small>Moves</small><strong id="move-count">0</strong></span>
+              </div>
+            </div>
+          </section>
         </div>
 
         <aside class="sidebar">
-          <section class="card">
+          <section class="card history-card">
             <div class="card-title-row">
-              <div>
-                <p class="eyebrow">The crossing</p>
-                <h2>Move history</h2>
-              </div>
-              <span id="move-count" class="counter">0</span>
+              <div><p class="eyebrow">The crossing</p><h2>Move history</h2></div>
+              <span class="move-seal">T</span>
             </div>
             <ol id="history" class="history" aria-live="polite"></ol>
           </section>
 
+          <section class="card rulebook-card">
+            <div class="card-title-row">
+              <div><p class="eyebrow">Unofficial pages</p><h2>Rulebook</h2></div>
+              <span id="rule-count" class="rule-count">0 / 0</span>
+            </div>
+            <div class="rulebook-pages">
+              <ul id="rule-list" class="rule-list"></ul>
+            </div>
+          </section>
+
           <details class="card settings">
             <summary>
-              <span>
-                <span class="eyebrow">Make it yours</span>
-                <strong>Rule pack</strong>
-              </span>
+              <span><span class="eyebrow">Make it yours</span><strong>Rule pack</strong></span>
               <span class="disclosure">Edit JSON</span>
             </summary>
-            <p class="settings-help">Change the agent seat, move tempo, pawn opening, or promotion piece. Apply starts a fresh game.</p>
+            <p class="settings-help">Tune Troll behavior and start a fresh match.</p>
             <label class="sr-only" for="rules">Rules JSON</label>
             <textarea id="rules" spellcheck="false" aria-label="Editable rules JSON"></textarea>
             <button id="apply-rules" class="button button-primary" type="button">Apply rules</button>
@@ -61,12 +108,11 @@
 
           <section class="card agent-card">
             <p class="eyebrow">For agents</p>
-            <h2>Connect a player</h2>
-            <p>Use <code>window.bridgeGame</code> in the browser console or an adapter to inspect state and submit legal moves.</p>
+            <h2>Public game API</h2>
+            <p><code>window.bridgeGame</code> exposes state, legal moves, accusations, and subscriptions.</p>
             <button id="copy-agent-api" class="button button-quiet" type="button">Copy API example</button>
             <span id="copy-status" class="copy-status" aria-live="polite"></span>
           </section>
-          <p class="fine-print">An original, configurable chess-like starter. It does not reproduce the source game's art or animations.</p>
         </aside>
       </section>
     </main>
