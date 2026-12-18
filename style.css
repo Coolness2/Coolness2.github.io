@@ -313,6 +313,24 @@ body {
   opacity: .6;
 }
 
+.book-nav {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.previous-pages { left: 0; }
+.next-pages { right: 0; }
+.book-nav:focus-visible {
+  outline: 3px solid #d5bd71;
+  outline-offset: -8px;
+}
+
 .bottom-controls {
   position: absolute;
   z-index: 8;
@@ -338,7 +356,169 @@ body {
   background: #172321;
 }
 
+.key-hint {
+  padding: 8px 4px;
+  border: 0;
+  color: #f0ead2;
+  background: transparent;
+  font: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.key-hint:hover { color: #f4d96c; }
+.key-hint:focus-visible { outline: 2px solid #f4d96c; }
 .key-hint b { color: #efe1ae; }
+
+.menu-panel,
+.menu-panel[hidden] {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 34px;
+  background: rgba(8, 15, 13, .78);
+}
+
+.menu-panel[hidden] { display: none; }
+
+.menu-card {
+  position: relative;
+  width: min(570px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 30px 34px 24px;
+  border: 3px solid #7d865d;
+  color: #eee7ca;
+  background:
+    linear-gradient(rgba(28, 43, 35, .97), rgba(20, 33, 28, .98)),
+    url("assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_The_Bridge/bridge/bridge_floor_1.png") 0 0/32px 32px;
+  box-shadow: 0 15px 50px #080c0bb8, inset 0 0 0 2px #26352b;
+}
+
+.menu-eyebrow {
+  margin: 0 0 7px;
+  color: #c4b878;
+  font: 700 12px/1.2 "Courier New", monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.menu-card h2 {
+  margin: 0;
+  color: #f0e9ce;
+  font: 700 30px/1.1 Georgia, "Times New Roman", serif;
+}
+
+.menu-message {
+  min-height: 22px;
+  margin: 10px 0 18px;
+  color: #c5c6ae;
+  font: 14px/1.5 "Courier New", monospace;
+}
+
+.close-menu {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  border: 0;
+  color: #e6dfc2;
+  background: transparent;
+  font: 30px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.menu-button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #89916c;
+  color: #f0e9cf;
+  background: #354638;
+  font: 700 12px/1.2 "Courier New", monospace;
+  cursor: pointer;
+}
+
+.menu-button:hover:not(:disabled) {
+  border-color: #e1cc7d;
+  background: #465943;
+}
+
+.menu-button:focus-visible,
+.close-menu:focus-visible {
+  outline: 2px solid #f4d96c;
+  outline-offset: 2px;
+}
+
+.menu-button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.accusation {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.accusation label {
+  grid-column: 1 / -1;
+  color: #c4b878;
+  font: 700 11px/1.2 "Courier New", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.accusation select {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #68745a;
+  color: #ede7d0;
+  background: #17231d;
+  font: 12px "Courier New", monospace;
+}
+
+.accusation .accuse-button { min-width: 100px; }
+
+.settings {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #53614c;
+}
+
+.settings summary {
+  color: #d7cd9f;
+  font: 700 12px "Courier New", monospace;
+  cursor: pointer;
+}
+
+.settings textarea {
+  width: 100%;
+  min-height: 100px;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid #68745a;
+  color: #e0e1ce;
+  background: #111a16;
+  font: 12px/1.4 "Courier New", monospace;
+}
+
+.settings .menu-button { width: 100%; margin-top: 7px; }
+.error { margin: 5px 0 0; color: #e5a183; font: 12px "Courier New", monospace; }
+
+.keyboard-hint {
+  margin: 16px 0 0;
+  color: #989f8c;
+  font: 11px "Courier New", monospace;
+}
+
 .hidden-ui, .sr-only {
   position: absolute !important;
   width: 1px !important;

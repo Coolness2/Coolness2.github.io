@@ -74,6 +74,44 @@ test("queens cannot normally capture kings but can in a revenge move", () => {
   assert.equal(after.winner, "light");
 });
 
+test("revenge queen captures mirror the moved board", () => {
+  const game = newGame(rules);
+  game.board = Array.from({ length: 8 }, () => Array(8).fill("."));
+  game.board[7][0] = "K";
+  game.board[0][7] = "k";
+  game.board[4][2] = "Q";
+  game.board[4][4] = "p";
+  game.revengeMode = true;
+  game.turn = "light";
+
+  const after = playMove(game, { from: [4, 2], to: [4, 4] });
+  assert.equal(after.board[4][3], "Q");
+  assert.equal(after.board[4][4], ".");
+  assert.equal(after.revengeMode, false);
+  assert.deepEqual(after.lastMove, {
+    from: [4, 5],
+    to: [4, 3],
+    cheating: true,
+    rule: 0
+  });
+});
+
+test("normal queen captures track their post-flip squares", () => {
+  const game = newGame(rules);
+  game.board = Array.from({ length: 8 }, () => Array(8).fill("."));
+  game.board[7][0] = "K";
+  game.board[0][7] = "k";
+  game.board[4][2] = "Q";
+  game.board[4][4] = "p";
+  const after = playMove(game, { from: [4, 2], to: [4, 4] });
+  assert.deepEqual(after.lastMove, {
+    from: [4, 5],
+    to: [4, 3],
+    cheating: false,
+    rule: null
+  });
+});
+
 test("sleeping pieces cannot move until helped", () => {
   const game = newGame(rules);
   game.board = Array.from({ length: 8 }, () => Array(8).fill("."));
@@ -82,6 +120,20 @@ test("sleeping pieces cannot move until helped", () => {
   assert.equal(getLegalMoves(game).length, 0);
   helpSleepingPiece(game, [4,4]);
   assert.ok(getLegalMoves(game).length > 0);
+});
+
+test("castles are movable rooks only while at least three rooks remain", () => {
+  const game = newGame(rules);
+  game.board = Array.from({ length: 8 }, () => Array(8).fill("."));
+  game.board[7][0] = "K";
+  game.board[0][7] = "k";
+  game.board[4][4] = "C";
+  game.board[0][0] = "R";
+  game.board[0][2] = "r";
+  assert.equal(getLegalMoves(game).some(({ from, to }) => from[0] === 4 && from[1] === 4 && to[0] === 4 && to[1] === 5), false);
+
+  game.board[2][0] = "R";
+  assert.equal(getLegalMoves(game).some(({ from, to }) => from[0] === 4 && from[1] === 4 && to[0] === 4 && to[1] === 5), true);
 });
 
 test("catches only matching troll cheats and false accusations lose", () => {

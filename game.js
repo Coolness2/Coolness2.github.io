@@ -73,7 +73,10 @@ let lastCheat = null;
 let activeDrag = null;
 let suppressNextSquareClick = false;
 let gameStartedAt = Date.now();
+let elapsedBeforePause = 0;
 let pieceSprites = {};
+let bookPage = 2;
+let menuIsOpen = false;
 
 const opposite = side => side === "light" ? "dark" : "light";
 const colorOf = piece => {
@@ -161,6 +164,7 @@ function isGift(game, pos) {
 
 function canControlPiece(game, piece, side) {
   if (piece === ".") return false;
+  if (piece === "C") return true;
   if (colorOf(piece) === side) return true;
   return side === "light" && piece === "q";
 }
@@ -173,7 +177,7 @@ function canMove(game, from, to, side = game.turn) {
   if (!inBounds(r, c)) return false;
   const board = game.board;
   const piece = board[r]?.[c];
-  if (!piece || piece === "." || piece === "C" || !canControlPiece(game, piece, side)) return false;
+  if (!piece || piece === "." || !canControlPiece(game, piece, side)) return false;
   if (game.sleeping.some(pos => pos[0] === r && pos[1] === c)) return false;
   if (piece.toUpperCase() === "B" && isGift(game, [r, c])) return false;
   const target = inBounds(tr, tc) ? board[tr][tc] : ".";
@@ -200,7 +204,10 @@ function canMove(game, from, to, side = game.turn) {
     if (dr !== 0 && dc !== 0) return false;
     return pathIsClear(board, from, to);
   }
-  if (type === "C") return false;
+  if (type === "C") {
+    if (rookCount(game) < 3 || (dr !== 0 && dc !== 0)) return false;
+    return pathIsClear(board, from, to);
+  }
   if (type === "B") {
     if (Math.abs(dr) !== Math.abs(dc)) return false;
     if (!inBounds(tr, tc)) {
@@ -258,7 +265,6 @@ function formCastles(game) {
       const nc = c + dc;
       if (!inBounds(nr, nc)) continue;
       if (game.board[nr][nc]?.toUpperCase() !== "R") continue;
-      const pair = [key([r,c]), key([nr,nc]).split(",")];
       if (visited.has(key([r,c])) || visited.has(key([nr,nc]))) continue;
       game.board[r][c] = "C";
       game.board[nr][nc] = ".";
@@ -354,7 +360,12 @@ export function playMove(game, move) {
     turn: opposite(game.turn),
     moveNumber: game.moveNumber + (game.turn === "dark" ? 1 : 0),
     history: [...game.history, { side: game.turn, notation, cheating: false, rule: null }],
-    lastMove: { from: move.from, to: move.to, cheating: false, rule: null },
+    lastMove: {
+      from: captured !== "." && type === "Q" ? [r, 7 - c] : move.from,
+      to: captured !== "." && type === "Q" ? [tr, 7 - tc] : move.to,
+      cheating: false,
+      rule: null
+    },
   };
   if (captured === "K") {
     next.winner = "dark";
@@ -379,18 +390,45 @@ export function playRevengeMove(game, move) {
   if (!inBounds(r,c) || !inBounds(tr,tc) || (r === tr && c === tc)) throw new Error("Revenge move must use a board square.");
   const board = game.board.map(row => row.slice());
   const piece = board[r][c];
-  if (piece === "." || piece === "C") throw new Error("That piece cannot be moved.");
+  if (piece === ".") throw new Error("That piece cannot be moved.");
   const captured = board[tr][tc];
   board[tr][tc] = piece;
   board[r][c] = ".";
   const isQueen = piece.toUpperCase() === "Q";
-  if (captured !== "." && isQueen) mirrorBoard(game);
+  const isBishop = piece.toUpperCase() === "B";
+  const isPawn = piece.toUpperCase() === "P";
+  game.gifts = game.gifts.filter(([giftRow, giftColumn]) => giftRow !== tr || giftColumn !== tc);
+  if (isBishop && !game.gifts.some(([giftRow, giftColumn]) => giftRow === r && giftColumn === c)) {
+    game.gifts.push([r, c]);
+  }
+  game.sleeping = game.sleeping.filter(([sleepRow, sleepColumn]) => sleepRow !== r || sleepColumn !== c);
   game.board = board;
+  if (captured !== "." && isQueen) mirrorBoard(game);
+  let finalTo = [tr, tc];
+  if (captured !== "." && isQueen) finalTo = [tr, 7 - tc];
+  const ascended = isPawn && (tr === 0 || tr === 7);
+  if (ascended) {
+    game.board[finalTo[0]][finalTo[1]] = ".";
+    game.ascended[colorOf(piece)] += 1;
+    discover(game, 20);
+    if (game.ascended.light === 8) {
+      game.winner = "light";
+      game.result = "The Great Beyond is reached.";
+      game.endMode = "ascension";
+    }
+  }
+  if (!ascended && game.slippery.some(([slipRow, slipColumn]) => slipRow === finalTo[0] && slipColumn === finalTo[1])) {
+    if (!game.revealedSlippery.some(([slipRow, slipColumn]) => slipRow === finalTo[0] && slipColumn === finalTo[1])) {
+      game.revealedSlippery.push(finalTo);
+    }
+    game.sleeping.push(finalTo);
+    discover(game, 27);
+  }
   game.revengeMode = false;
   game.usedCheat = true;
   game.turn = "dark";
   game.history = [...game.history, { side: "light", notation: `REVENGE ${algebraic(move.from)}×${algebraic(move.to)}`, cheating: true, rule: 0 }];
-  game.lastMove = { from: move.from, to: move.to, cheating: true, rule: 0 };
+  game.lastMove = { from: [r, 7 - c], to: finalTo, cheating: true, rule: 0 };
   if (captured === "k") {
     game.winner = "light";
     game.result = "The Troll King falls under a revenge cheat.";
@@ -612,7 +650,15 @@ function render() {
   const turnPiece = document.querySelector("#turn-piece");
   if (turnPiece) turnPiece.style.backgroundImage = pieceImage(state.turn === "light" ? "K" : "k");
   elements.status.classList.toggle("revenge-active", state.revengeMode);
-  elements.status.textContent = state.revengeMode ? "YOU MAY CHEAT THIS TURN" : (state.result || "YOUR MOVE");
+  elements.status.textContent = state.revengeMode ? "YOU MAY CHEAT THIS TURN" : (state.result || "");
+  const accusationAvailable = Boolean(state.lastMove && state.history.at(-1)?.side === "dark" && !state.winner);
+  document.querySelector("#accuse-troll").disabled = !accusationAvailable;
+  document.querySelector("#resume-game").hidden = Boolean(state.winner);
+  document.querySelector("#menu-title").textContent = state.winner ? "Crossing complete" : "Crossing paused";
+  document.querySelector("#menu-message").textContent = state.result || (state.revengeMode
+    ? "The Troll was caught. Choose any piece and any destination for your revenge move."
+    : `${sideName} to move. The rulebook shows rules ${String(bookPage).padStart(2, "0")}–${String(bookPage + 1).padStart(2, "0")}.`);
+  document.querySelector("#menu-panel").hidden = !menuIsOpen;
   elements.moveCount.textContent = String(state.history.length);
   elements.scrapCount.textContent = String(state.scraps);
   elements.ascensionCount.textContent = `${state.ascended.light}/8`;
@@ -624,6 +670,40 @@ function render() {
     elements.history.append(li);
   });
   renderRulebook();
+  renderBookPages();
+  if (state.winner && !menuIsOpen) setMenuOpen(true);
+}
+
+function renderBookPages() {
+  const root = "assets/sprites/PC_Computer_-_King_of_the_Bridge_-_Objects_-_Rulebook/Rules%20-%20English/";
+  document.querySelector("#left-page").style.backgroundImage = `url("${root}page${bookPage}.png")`;
+  document.querySelector("#right-page").style.backgroundImage = `url("${root}page${bookPage + 1}.png")`;
+}
+
+function turnBookPages(direction) {
+  bookPage = (bookPage + direction * 2 + 32) % 32;
+  renderBookPages();
+  document.querySelector("#menu-message").textContent =
+    `The rulebook shows rules ${String(bookPage).padStart(2, "0")}–${String(bookPage + 1).padStart(2, "0")}.`;
+}
+
+function setMenuOpen(open, resume = true) {
+  if (open && !menuIsOpen) {
+    clearTimeout(agentTimer);
+    clearInterval(scrapTimer);
+    elapsedBeforePause += Date.now() - gameStartedAt;
+  } else if (!open && resume && menuIsOpen && !state.winner) {
+    gameStartedAt = Date.now();
+    scheduleAgentMove();
+    startScrapTimer();
+  }
+  menuIsOpen = open;
+  const panel = document.querySelector("#menu-panel");
+  panel.hidden = !open;
+  document.querySelector("#close-menu").hidden = Boolean(state.winner);
+  document.querySelector("#open-menu").setAttribute("aria-expanded", String(open));
+  if (open) document.querySelector(state.winner ? "#menu-retry" : "#resume-game").focus();
+  else document.querySelector("#open-menu").focus();
 }
 
 function renderRulebook() {
@@ -678,7 +758,12 @@ function onPiecePointerDown(event) {
   const square = event.currentTarget;
   const from = [+square.dataset.row, +square.dataset.col];
   const piece = state.board[from[0]][from[1]];
-  if (piece === "." || piece === "C" || !canControlPiece(state, piece, state.turn)) return;
+  if (piece === "." || !canControlPiece(state, piece, state.turn)) return;
+  if (state.sleeping.some(position => position[0] === from[0] && position[1] === from[1])) {
+    helpSleepingPiece(state, from);
+    notify();
+    return;
+  }
 
   event.preventDefault();
   activeDrag = {
@@ -687,7 +772,9 @@ function onPiecePointerDown(event) {
     square,
     piece,
     clone: null,
-    moved: false
+    moved: false,
+    startX: event.clientX,
+    startY: event.clientY
   };
 
   const pieceElement = square.querySelector(".piece");
@@ -709,6 +796,7 @@ function onPiecePointerDown(event) {
 
 function onPiecePointerMove(event) {
   if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+  if (!activeDrag.moved && Math.hypot(event.clientX - activeDrag.startX, event.clientY - activeDrag.startY) < 4) return;
   activeDrag.moved = true;
   activeDrag.clone.style.left = `${event.clientX}px`;
   activeDrag.clone.style.top = `${event.clientY}px`;
@@ -755,7 +843,7 @@ function onPiecePointerUp(event) {
     }
   }
 
-  selected = null;
+  selected = drag.moved ? null : drag.from;
   render();
 }
 
@@ -828,13 +916,20 @@ function startNewGame(config = rules) {
   clearInterval(scrapTimer);
   selected = null;
   gameStartedAt = Date.now();
+  elapsedBeforePause = 0;
   rules = structuredClone(config);
   state = newGame(rules);
   elements.rules.value = JSON.stringify(rules, null, 2);
   elements.rulesError.textContent = "";
   elements.modeLabel.textContent = rules.agentSide === "none" ? "Local multiplayer" : "Human vs Troll";
+  setMenuOpen(false, false);
   notify();
   scheduleAgentMove();
+  startScrapTimer();
+}
+
+function startScrapTimer() {
+  clearInterval(scrapTimer);
   scrapTimer = setInterval(() => {
     if (state.winner) return;
     const before = state.scraps;
@@ -844,9 +939,48 @@ function startNewGame(config = rules) {
 }
 
 if (typeof document !== "undefined") {
+  const accuseRuleSelect = document.querySelector("#accuse-rule");
+  for (const [number, [title]] of Object.entries(RULE_NAMES)) {
+    const option = document.createElement("option");
+    option.value = number;
+    option.textContent = `${String(number).padStart(2, "0")} — ${title}`;
+    accuseRuleSelect.append(option);
+  }
+
   document.querySelector("#new-game").addEventListener("click", () => startNewGame());
+  document.querySelector("#retry-game").addEventListener("click", () => startNewGame());
+  document.querySelector("#menu-retry").addEventListener("click", () => startNewGame());
   document.querySelector("#mode-human").addEventListener("click", () => startNewGame({ ...rules, agentSide:"none" }));
   document.querySelector("#mode-troll").addEventListener("click", () => startNewGame({ ...rules, agentSide:"dark" }));
+  document.querySelector("#open-menu").addEventListener("click", () => setMenuOpen(true));
+  document.querySelector("#close-menu").addEventListener("click", () => setMenuOpen(false));
+  document.querySelector("#resume-game").addEventListener("click", () => setMenuOpen(false));
+  document.querySelector("#previous-pages").addEventListener("click", () => turnBookPages(-1));
+  document.querySelector("#next-pages").addEventListener("click", () => turnBookPages(1));
+  document.querySelector("#left-page").addEventListener("click", () => turnBookPages(-1));
+  document.querySelector("#right-page").addEventListener("click", () => turnBookPages(1));
+  document.querySelector("#menu-panel").addEventListener("click", event => {
+    if (event.target === event.currentTarget && !state.winner) setMenuOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    const target = event.target;
+    const editing = target instanceof HTMLElement &&
+      (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    if (event.key === "Escape" || event.key.toLowerCase() === "n") {
+      if (editing && event.key !== "Escape") return;
+      event.preventDefault();
+      if (!state.winner) setMenuOpen(!menuIsOpen);
+    } else if (!editing && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      startNewGame();
+    } else if (!editing && event.key === "ArrowLeft") {
+      event.preventDefault();
+      turnBookPages(-1);
+    } else if (!editing && event.key === "ArrowRight") {
+      event.preventDefault();
+      turnBookPages(1);
+    }
+  });
   document.querySelector("#apply-rules").addEventListener("click", () => {
     try {
       const config = JSON.parse(elements.rules.value);
@@ -909,7 +1043,8 @@ if (typeof document !== "undefined") {
   window.addEventListener("resize", updateGameScale);
 
   setInterval(() => {
-    const elapsed = Math.max(0, Math.floor((Date.now() - gameStartedAt) / 1000));
+    const activeElapsed = elapsedBeforePause + (menuIsOpen ? 0 : Date.now() - gameStartedAt);
+    const elapsed = Math.max(0, Math.floor(activeElapsed / 1000));
     const hours = String(Math.floor(elapsed / 3600)).padStart(2, "0");
     const minutes = String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0");
     const seconds = String(elapsed % 60).padStart(2, "0");

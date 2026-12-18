@@ -8,7 +8,7 @@ This project is an independent implementation using the supplied game sprites an
 
 From this directory, run `python3 -m http.server 8000`, then open `http://localhost:8000`. No build step or package install is needed.
 
-Choose **Play the Troll** for a human-versus-agent match or **Local multiplayer** for hot-seat play.
+Drag pieces onto a square to move; tap a sleeping piece to wake it. Use **Y** to retry and **N** or **Esc** to pause and open the menu. The menu switches between **Play the Troll** and **Local multiplayer**, lets you accuse the Troll and edit the rule pack, and appears automatically when the game ends. Click the left or right half of the rulebook, or use the arrow keys, to cycle through its illustrated pages.
 
 ## Alpha rules
 

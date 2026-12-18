@@ -27,21 +27,48 @@
         <div id="left-page" class="book-page left-page"></div>
         <div id="right-page" class="book-page right-page"></div>
         <div class="book-divider" aria-hidden="true"></div>
+        <button id="previous-pages" class="book-nav previous-pages" type="button" aria-label="Previous rulebook pages"></button>
+        <button id="next-pages" class="book-nav next-pages" type="button" aria-label="Next rulebook pages"></button>
       </section>
 
       <div class="bottom-controls">
-        <span class="key-hint"><b>[ Y ]</b> RETRY</span>
-        <span class="key-hint"><b>[ N ]</b> ESCAPE</span>
+        <button id="retry-game" class="key-hint" type="button"><b>[ Y ]</b> RETRY</button>
+        <button id="open-menu" class="key-hint" type="button"><b>[ N ]</b> ESCAPE</button>
       </div>
+
+      <section id="menu-panel" class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+        <div class="menu-card">
+          <button id="close-menu" class="close-menu" type="button" aria-label="Close menu">×</button>
+          <p class="menu-eyebrow">King of the Bridge</p>
+          <h2 id="menu-title">Crossing paused</h2>
+          <p id="menu-message" class="menu-message">Choose how to continue.</p>
+          <div class="menu-actions">
+            <button id="resume-game" class="menu-button" type="button">Resume crossing</button>
+            <button id="menu-retry" class="menu-button" type="button">Retry crossing</button>
+            <button id="mode-troll" class="menu-button" type="button">Play the Troll</button>
+            <button id="mode-human" class="menu-button" type="button">Local multiplayer</button>
+          </div>
+          <div class="accusation">
+            <label for="accuse-rule">Accuse the Troll of Rule</label>
+            <select id="accuse-rule"></select>
+            <button id="accuse-troll" class="menu-button accuse-button" type="button">Accuse</button>
+          </div>
+          <details class="settings">
+            <summary>Edit rule pack</summary>
+            <label class="sr-only" for="rules">Rules JSON</label>
+            <textarea id="rules" spellcheck="false" aria-label="Editable rules JSON"></textarea>
+            <button id="apply-rules" class="menu-button" type="button">Apply rules</button>
+            <p id="rules-error" class="error" role="alert"></p>
+          </details>
+          <p class="keyboard-hint">Y retries · N or Esc opens/closes this menu · ← → turn pages</p>
+        </div>
+      </section>
 
       <div class="hidden-ui" aria-hidden="true">
         <span id="turn-label"></span><span id="turn-dot"></span>
         <span id="scrap-count">0</span><span id="ascension-count">0/8</span><span id="move-count">0</span>
         <span id="rule-count"></span><ol id="history"></ol><ul id="rule-list"></ul>
         <span id="mode-label"></span><button id="new-game" type="button">New match</button>
-        <button id="mode-troll" type="button"></button><button id="mode-human" type="button"></button>
-        <select id="accuse-rule"><option value="4">4</option></select><button id="accuse-troll" type="button">Accuse</button>
-        <textarea id="rules"></textarea><button id="apply-rules" type="button">Apply</button><span id="rules-error"></span>
         <button id="copy-agent-api" type="button"></button><span id="copy-status"></span>
       </div>
     </main>
